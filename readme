@@ -1,0 +1,115 @@
+# Documentation Bases de Données
+
+## Introduction
+
+Cette documentation détaille la configuration et la gestion des bases de données PostgreSQL et Redis pour le système e-commerce. Ces services sont essentiels pour le fonctionnement du backend Medusa.
+
+## Structure des fichiers
+
+Le dossier `/databases` contient:
+```
+/databases
+├── .env                        # Variables d'environnement pour les BD
+└── docker-compose.yaml         # Configuration Docker pour PostgreSQL et Redis
+```
+
+## Configuration
+
+### Variables d'environnement (.env)
+
+Créez un fichier `.env` dans le dossier `/databases` avec le contenu suivant:
+
+```dotenv
+# POSTGRES
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=root
+POSTGRES_DB=postgres
+DATABASE_PORT=5432
+
+# REDIS
+REDIS_PORT=6379
+```
+
+
+## Démarrage des services
+
+```bash
+cd /databases
+docker compose up -d --build
+```
+
+## Création de bases de données pour les boutiques
+
+Pour chaque boutique, vous devez créer une base de données dédiée:
+
+1. Connectez-vous au conteneur PostgreSQL:
+
+```bash
+docker exec -it postgres psql -U postgres
+```
+
+2. Créez une nouvelle base de données (remplacez `app_name` par le nom de votre boutique):
+
+```sql
+CREATE DATABASE app_name;
+```
+
+3. Vérifiez que la base de données a été créée:
+
+```sql
+\l
+```
+
+4. Quittez PostgreSQL:
+
+```sql
+\q
+```
+
+## Configuration de connexion pour Medusa
+
+Dans le fichier `.env` de chaque boutique Medusa, configurez les connexions aux bases de données:
+
+```dotenv
+# PostgreSQL
+DATABASE_URL=postgres://postgres:root@postgres:5432/app_name
+
+# Redis
+REDIS_URL=redis://redis:6379
+```
+
+
+### Sauvegarde PostgreSQL
+
+```bash
+docker exec -t postgres pg_dump -U postgres app_name > app_name_backup_$(date +%Y-%m-%d).sql
+```
+
+### Restauration PostgreSQL
+
+```bash
+cat app_name_backup.sql | docker exec -i postgres psql -U postgres -d app_name
+```
+
+## Gestion des données Redis
+
+### Sauvegarde Redis
+
+```bash
+docker exec -it redis redis-cli  --rdb /data/backup.rdb
+```
+
+### Surveillance Redis
+
+```bash
+docker exec -it redis redis-cli -a  monitor
+```
+
+## Dépannage
+
+Si vous rencontrez des problèmes vérifiez les logs des conteneurs:
+```bash
+docker logs postgres
+docker logs redis
+```
+
